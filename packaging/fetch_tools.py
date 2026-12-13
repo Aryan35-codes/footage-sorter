@@ -62,6 +62,7 @@ def exiftool_versions(kind: str) -> list:
     try:
         page = get(["https://exiftool.org/"], "ExifTool home page").decode("utf-8", "replace")
         found += re.findall(pattern, page)
+        print(f"    home page: {len(page)} chars, versions linked: {sorted(set(found))}", flush=True)
     except SystemExit as exc:
         print(f"    {exc}", flush=True)
     try:
@@ -70,6 +71,13 @@ def exiftool_versions(kind: str) -> list:
             found.append(ver)
     except SystemExit as exc:
         print(f"    {exc}", flush=True)
+    # ver.txt can be ahead of the published files: also step back a few releases
+    for v in list(found):
+        major, minor = v.split(".")
+        for back in range(1, 13):
+            m = int(minor) - back
+            if m >= 0:
+                found.append(f"{major}.{m:0{len(minor)}d}")
     out = []
     for v in found:
         if v not in out:
