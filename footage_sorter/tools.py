@@ -45,10 +45,15 @@ def _candidates(name: str) -> list[Path]:
 
 @functools.lru_cache(maxsize=None)
 def find_tool(name: str) -> str | None:
+    # 1. tools bundled with the one-click app (known-good versions)
+    for p in _candidates(name)[:2]:
+        if p.is_file():
+            return str(p)
+    # 2. installed on the computer
     found = shutil.which(name)
     if found:
         return found
-    for p in _candidates(name):
+    for p in _candidates(name)[2:]:
         try:
             if p.is_file():
                 return str(p)
@@ -97,6 +102,8 @@ def detect_hardware() -> Hardware:
                     hw.ffmpeg_hwaccel = "cuda"
                 if "CUDAExecutionProvider" in available:
                     hw.ort_providers = ["CUDAExecutionProvider", "CPUExecutionProvider"]
+                elif "DmlExecutionProvider" in available:  # one-click Windows app
+                    hw.ort_providers = ["DmlExecutionProvider", "CPUExecutionProvider"]
                 return hw
         except (OSError, subprocess.SubprocessError):
             pass
@@ -113,6 +120,22 @@ def detect_hardware() -> Hardware:
 
     hw.detail = f"{os.cpu_count() or 1} cores"
     return hw
+
+
+def exiftool_cmd() -> list | None:
+    """Command to start ExifTool. On Mac the bundled ExifTool is a Perl script run by the system Perl."""
+    path = find_tool("exiftool")
+    if not path:
+        return None
+    if sys.platform != "win32":
+        try:
+            with open(path, "rb") as f:
+                if f.read(2) == b"#!":
+                    perl = "/usr/bin/perl" if os.path.exists("/usr/bin/perl") else (shutil.which("perl") or "perl")
+                    return [perl, path]
+        except OSError:
+            pass
+    return [path]
 
 
 def tool_status() -> dict:

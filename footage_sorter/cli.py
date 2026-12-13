@@ -39,6 +39,45 @@ def cmd_info(_args):
     print(f"Face model ({s.face_model}): {'ready' if vision.have_face_model(s.face_model) else 'not downloaded yet'}")
 
 
+def cmd_selftest(args):
+    """Check that the (packaged) app can really run its pipeline: used by the installer builds."""
+    import json
+    import tempfile
+    import traceback
+    from . import frames, metadata, vision
+    from .config import APP_DIR, FROZEN
+    from .tools import detect_hardware, exiftool_cmd, find_tool, run, tool_status
+    report = {"ok": False, "frozen": FROZEN, "app_dir": str(APP_DIR), "steps": {}}
+    try:
+        hw = detect_hardware()
+        report["hardware"] = hw.label
+        report["tools"] = tool_status()
+        with tempfile.TemporaryDirectory() as tmp:
+            clip = str(Path(tmp) / "selftest.mp4")
+            res = run([find_tool("ffmpeg"), "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=25",
+                       "-t", "2", "-c:v", "mpeg4", "-metadata", "creation_time=2026-01-02T03:04:05Z", clip], timeout=120)
+            report["steps"]["ffmpeg_encode"] = res.returncode == 0
+            it = metadata.MediaItem(path=clip, kind="video", size=Path(clip).stat().st_size,
+                                    mtime=Path(clip).stat().st_mtime, source_root=tmp)
+            metadata.read_metadata([it])
+            report["steps"]["exiftool"] = bool(exiftool_cmd()) and bool(it.meta.get("CreateDate"))
+            imgs = frames.video_frames(clip, it.duration or 2, 2, 640, hw)
+            report["steps"]["frames"] = len(imgs) >= 1
+            name = Settings.load().face_model
+            fa = vision.FaceAnalyzer(name, hw.ort_providers)
+            emb = fa.embed([imgs[0][:112, :112]])
+            report["steps"]["face_models"] = emb.shape[0] == 1
+            report["face_backend"] = fa.providers[0]
+        report["ok"] = all(report["steps"].values())
+    except Exception:
+        report["error"] = traceback.format_exc()
+    text = json.dumps(report, indent=2)
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+    print(text)
+    return 0 if report["ok"] else 1
+
+
 def cmd_sort(args):
     from .engine import Engine, default_event_name
     from .events import Event, list_events
@@ -99,6 +138,9 @@ def main(argv=None):
     m = sub.add_parser("setup-models", help="download the face recognition model (one time)")
     m.add_argument("--model", choices=["sface", "auraface"])
     m.set_defaults(fn=cmd_setup_models)
+    st = sub.add_parser("selftest", help="check that tools and models work (used by installer builds)")
+    st.add_argument("--out", help="also write the report to this file")
+    st.set_defaults(fn=cmd_selftest)
     so = sub.add_parser("sort", help="sort folders from the command line")
     so.add_argument("--source", action="append", required=True, help="footage folder (repeat for several)")
     so.add_argument("--output", required=True, help="main output folder")

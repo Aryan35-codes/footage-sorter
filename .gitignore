@@ -7,3 +7,9 @@ models/*
 !models/face_detection_yunet.onnx
 !models/README.md
 .DS_Store
+packaging/build_resources/
+build/
+dist/
+*.spec.bak
+req-build.txt
+selftest.json

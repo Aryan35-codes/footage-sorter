@@ -7,7 +7,9 @@ import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-APP_DIR = Path(__file__).resolve().parent.parent  # the installed app folder
+FROZEN = bool(getattr(sys, "frozen", False))  # True inside the one-click Windows/Mac app
+# Where bundled read-only resources live (models/, tools/)
+APP_DIR = Path(getattr(sys, "_MEIPASS", "")) if FROZEN else Path(__file__).resolve().parent.parent
 
 
 def user_data_dir() -> Path:
@@ -26,9 +28,18 @@ def user_data_dir() -> Path:
 
 
 def models_dir() -> Path:
-    d = APP_DIR / "models"
+    """Writable folder for downloaded models (the installed app folder may be read-only)."""
+    d = user_data_dir() / "models" if FROZEN else APP_DIR / "models"
     d.mkdir(parents=True, exist_ok=True)
     return d
+
+
+def find_model(filename: str) -> Path:
+    """A model file bundled with the app, or downloaded earlier."""
+    for d in (APP_DIR / "models", user_data_dir() / "models"):
+        if (d / filename).is_file():
+            return d / filename
+    return models_dir() / filename
 
 
 def cache_dir() -> Path:

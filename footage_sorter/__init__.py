@@ -3,5 +3,5 @@
 Original files are only ever read. All output goes to a separate output folder.
 """
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 APP_NAME = "Footage Sorter"

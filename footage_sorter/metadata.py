@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import mediatypes
-from .tools import find_tool, run
+from .tools import exiftool_cmd, find_tool, run
 
 EXIF_TAGS = [
     "SubSecDateTimeOriginal", "DateTimeOriginal", "SubSecTimeOriginal", "OffsetTimeOriginal",
@@ -106,7 +106,7 @@ def fingerprint(path: str, size: int) -> str:
 # ---------------------------------------------------------------- exiftool
 
 def read_metadata(items: list[MediaItem], progress=None, cancel=None, chunk: int = 300) -> None:
-    exiftool = find_tool("exiftool")
+    exiftool = exiftool_cmd()
     if exiftool:
         _read_with_exiftool(exiftool, items, progress, cancel, chunk)
     else:
@@ -130,7 +130,7 @@ def _read_with_exiftool(exiftool, items, progress, cancel, chunk):
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 f.write("\n".join(args + [it.path for it in batch]) + "\n")
-            res = run([exiftool, "-@", argfile], timeout=600)
+            res = run([*exiftool, "-@", argfile], timeout=600)
             out = res.stdout.decode("utf-8", "replace").strip()
             data = json.loads(out) if out.startswith("[") else []
         except (OSError, ValueError) as exc:

@@ -11,7 +11,7 @@ import numpy as np
 
 from . import mediatypes
 from .metadata import MediaItem
-from .tools import Hardware, find_tool, run
+from .tools import Hardware, exiftool_cmd, find_tool, run
 
 
 def sample_points(duration: float, n: int) -> list[float]:
@@ -121,7 +121,7 @@ def photo_frame(it: MediaItem, width: int):
 
 def raw_previews(items: list[MediaItem], width: int) -> dict:
     """Extract the JPEG preview embedded in RAW files with ExifTool (no RAW decoding)."""
-    exiftool = find_tool("exiftool")
+    exiftool = exiftool_cmd()
     out = {}
     if not exiftool or not items:
         return out
@@ -145,7 +145,7 @@ def raw_previews(items: list[MediaItem], width: int) -> dict:
                              "-W", os.path.join(tmp, "%f.jpg")]
                     f.write("\n".join(lines + [it.path for it in batch]) + "\n")
                 try:
-                    run([exiftool, "-@", argfile], timeout=900)
+                    run([*exiftool, "-@", argfile], timeout=900)
                 except (OSError, subprocess.SubprocessError):
                     continue
                 for it in batch:

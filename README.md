@@ -20,6 +20,18 @@ Original files are only ever **read**. Every file is copied **once** into a sepa
 - **Watch folders:** new footage triggers a prompt to sort it.
 
 ## Install
+**One-click installers (recommended):** download from **Releases**. A Windows setup `.exe` and Mac `.dmg` files (Apple Silicon / Intel) are built automatically by GitHub Actions, with FFmpeg, ExifTool and the face models bundled.
+
+**Making a new release:** bump `__version__` in `footage_sorter/__init__.py`, commit, then push a tag:
+```bash
+git tag v1.1.1
+```
+```bash
+git push origin v1.1.1
+```
+The workflow `.github/workflows/build-installers.yml` builds all three files on Windows and macOS runners, self-tests each built app (`selftest`: FFmpeg, ExifTool, frame sampling, face models), and attaches them to the Release. You can also run it by hand from the Actions tab.
+
+**From source (backup):**
 - **Windows:** `Install (Windows).bat` installs Python 3.13, FFmpeg and ExifTool via winget, the libraries, GPU support if an NVIDIA card is found, the face model, and a desktop shortcut.
 - **macOS:** `Install (Mac).command` uses Homebrew to install python@3.13, python-tk, ffmpeg and exiftool, then the libraries and the face model.
 
@@ -44,7 +56,9 @@ footage_sorter/
   catalogue.py    Catalogue.html
   exports.py      shoot_log.csv, Premiere XML, Resolve CSV, unsupported notice
   gui.py          Tkinter app
-  cli.py          command line
+  cli.py          command line (+ selftest)
+packaging/        one-click app build: PyInstaller spec, tool downloader, Inno Setup script, DMG script, icons
+.github/workflows/build-installers.yml   builds Windows .exe + Mac .dmg on GitHub
 models/face_detection_yunet.onnx   (bundled, BSD-3)
 tests/            synthetic multi-camera footage generator + end-to-end tests
 ```

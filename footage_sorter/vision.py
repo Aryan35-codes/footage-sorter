@@ -15,7 +15,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .config import models_dir
+from .config import find_model, models_dir
 
 DETECTOR_FILE = "face_detection_yunet.onnx"
 
@@ -45,18 +45,18 @@ ARC_TEMPLATE = np.array(
 # ---------------------------------------------------------------- model files
 
 def model_path(name: str) -> Path:
-    return models_dir() / FACE_MODELS[name]["file"]
+    return find_model(FACE_MODELS[name]["file"])
 
 
 def have_face_model(name: str) -> bool:
-    return model_path(name).is_file() and (models_dir() / DETECTOR_FILE).is_file()
+    return model_path(name).is_file() and find_model(DETECTOR_FILE).is_file()
 
 
 def download_face_model(name: str, progress=None) -> Path:
     spec = FACE_MODELS[name]
-    dest = model_path(name)
-    if dest.is_file():
-        return dest
+    if model_path(name).is_file():
+        return model_path(name)
+    dest = models_dir() / spec["file"]
     tmp = dest.with_suffix(".part")
     if progress:
         progress(f"Downloading face model ({spec['size_mb']} MB, one time only)…")
@@ -113,7 +113,7 @@ class FaceAnalyzer:
     def __init__(self, model_name: str = "sface", providers=None, min_face: int = 32, score: float = 0.75):
         self.spec = FACE_MODELS[model_name]
         self.min_face = min_face
-        self.detector = cv2.FaceDetectorYN.create(str(models_dir() / DETECTOR_FILE), "", (320, 320), score, 0.3, 200)
+        self.detector = cv2.FaceDetectorYN.create(str(find_model(DETECTOR_FILE)), "", (320, 320), score, 0.3, 200)
         self._lock = threading.Lock()
         self.session = None
         self.net = None
@@ -122,6 +122,9 @@ class FaceAnalyzer:
             import onnxruntime as ort
             opts = ort.SessionOptions()
             opts.log_severity_level = 3
+            if "DmlExecutionProvider" in providers:  # Windows GPU via DirectML
+                opts.enable_mem_pattern = False
+                opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
             self.session = ort.InferenceSession(str(model_path(model_name)), opts, providers=providers)
             self.input_name = self.session.get_inputs()[0].name
             self.providers = self.session.get_providers()
@@ -147,7 +150,11 @@ class FaceAnalyzer:
         blob = cv2.dnn.blobFromImages(crops, scalefactor=self.spec["scale"], size=(112, 112),
                                       mean=(self.spec["mean"],) * 3, swapRB=True, crop=False)
         if self.session is not None:
-            out = self.session.run(None, {self.input_name: blob.astype(np.float32)})[0]
+            if self.providers[0] == "CPUExecutionProvider":
+                out = self.session.run(None, {self.input_name: blob.astype(np.float32)})[0]
+            else:
+                with self._lock:  # one GPU call at a time
+                    out = self.session.run(None, {self.input_name: blob.astype(np.float32)})[0]
         else:
             with self._lock:
                 self.net.setInput(blob)

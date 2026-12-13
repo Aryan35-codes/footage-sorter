@@ -6,13 +6,21 @@
 
 ## 1. Install (once per computer)
 
-| Windows 10/11 | Mac |
-|---|---|
-| Double-click **`Install (Windows).bat`** | Double-click **`Install (Mac).command`** (if macOS blocks it: right-click → Open) |
-| Wait until it says *Done* (5–10 min) | Needs Homebrew; the installer tells you how if it's missing |
-| Open **Footage Sorter** from the Desktop | Open **`Start Footage Sorter.command`** |
+Go to the repo's **Releases** page (github.com/Aryan35-codes/footage-sorter → *Releases* on the right) and download the file for your computer:
 
-An NVIDIA graphics card is used automatically if present. On newer Macs, the Apple chip is used. Otherwise the normal processor (CPU) does the work.
+| Computer | File | Install |
+|---|---|---|
+| Windows 10/11 | `FootageSorter-Setup-…-Windows.exe` | Double-click → Next → Install. If Windows shows *"Windows protected your PC"*: click **More info → Run anyway** (first time only). |
+| Mac with Apple chip (M1–M4) | `FootageSorter-…-Mac-AppleSilicon.dmg` | Open it, drag **Footage Sorter** onto **Applications**. |
+| Older Intel Mac | `FootageSorter-…-Mac-Intel.dmg` | Same as above. |
+
+**Mac, first launch only:** if macOS says it *can't verify the developer*, open **System Settings → Privacy & Security**, scroll down, click **Open Anyway**, and confirm.
+
+Everything is included: FFmpeg, ExifTool and the face models. There's nothing else to install, and no internet is needed after downloading. An NVIDIA graphics card is used automatically if present; on newer Macs, the Apple chip is used. Otherwise the normal processor (CPU) does the work.
+
+*Backup option (no installer):* `Install (Windows).bat` / `Install (Mac).command` from the source code still work.
+
+**Updating:** download the newer file from Releases and install it over the old one. Your settings, folders and events are kept.
 
 ## 2. First-time setup (once)
 

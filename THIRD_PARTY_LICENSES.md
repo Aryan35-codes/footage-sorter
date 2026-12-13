@@ -11,4 +11,6 @@
 | FFmpeg (installed separately) | Frame extraction | LGPL/GPL (separate program) |
 | ExifTool by Phil Harvey (installed separately) | Metadata reading | Perl Artistic / GPL (separate program) |
 
-FFmpeg and ExifTool are run as separate programs and are not bundled with this app.
+In the one-click installers, FFmpeg (Windows: LGPL build from BtbN/FFmpeg-Builds; Mac: build from ffmpeg.martin-riedl.de) and ExifTool are bundled
+unchanged as separate programs in the app's `tools` folder, with their licence notes. They are not linked into the app. Source code: https://ffmpeg.org, https://exiftool.org.
+The SFace model is bundled in the installers.
