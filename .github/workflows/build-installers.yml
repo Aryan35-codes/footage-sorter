@@ -1,11 +1,12 @@
 name: Build installers
 
 # Builds the one-click Windows installer (.exe) and Mac apps (.dmg).
-# - Push a version tag (e.g. v1.1.0) -> installers are attached to a GitHub Release.
+# - Publish a Release on GitHub (Releases -> Draft a new release -> tag e.g. v1.1.0 -> Publish)
+#   -> the installers are built and attached to that release automatically (about 15 minutes).
 # - Or run it by hand: Actions tab -> "Build installers" -> Run workflow (files appear under the run's Artifacts).
 on:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -91,12 +92,14 @@ jobs:
           if-no-files-found: error
 
       - name: Attach to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.event.release.tag_name }}
           files: |
             dist/*.exe
             dist/*.dmg
+          append_body: true
           body: |
             **Download the file for your computer:**
             - Windows 10/11: `FootageSorter-Setup-…-Windows.exe`

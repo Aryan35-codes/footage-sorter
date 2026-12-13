@@ -22,13 +22,7 @@ Original files are only ever **read**. Every file is copied **once** into a sepa
 ## Install
 **One-click installers (recommended):** download from **Releases**. A Windows setup `.exe` and Mac `.dmg` files (Apple Silicon / Intel) are built automatically by GitHub Actions, with FFmpeg, ExifTool and the face models bundled.
 
-**Making a new release:** bump `__version__` in `footage_sorter/__init__.py`, commit, then push a tag:
-```bash
-git tag v1.1.1
-```
-```bash
-git push origin v1.1.1
-```
+**Making a new release:** bump `__version__` in `footage_sorter/__init__.py` and commit. Then on GitHub go to **Releases → Draft a new release**, type a new tag (e.g. `v1.1.1`), and click **Publish release**.
 The workflow `.github/workflows/build-installers.yml` builds all three files on Windows and macOS runners, self-tests each built app (`selftest`: FFmpeg, ExifTool, frame sampling, face models), and attaches them to the Release. You can also run it by hand from the Actions tab.
 
 **From source (backup):**
