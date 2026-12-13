@@ -6,6 +6,20 @@ Original files are only ever **read**. Every file is copied **once** into a sepa
 
 **Team guide:** see [HOW_TO_USE.md](HOW_TO_USE.md).
 
+## ⬇ Download
+
+[![Download for Windows](https://img.shields.io/badge/Download-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Aryan35-codes/footage-sorter/releases/latest/download/FootageSorter-Windows-Setup.exe)
+[![Download for Mac (Apple Silicon)](https://img.shields.io/badge/Download-Mac%20Apple%20Silicon%20(M1%E2%80%93M4)-111111?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/Aryan35-codes/footage-sorter/releases/latest/download/FootageSorter-Mac-AppleSilicon.dmg)
+[![Download for Mac (Intel)](https://img.shields.io/badge/Download-Mac%20Intel-555555?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/Aryan35-codes/footage-sorter/releases/latest/download/FootageSorter-Mac-Intel.dmg)
+
+- **Which Mac do I have?** Apple menu → **About This Mac**. "Chip: Apple M…" = Apple Silicon; "Processor: Intel…" = Intel.
+- **Windows:** double-click the downloaded file → Next → Install. If you see *"Windows protected your PC"*: **More info → Run anyway** (first time only).
+- **Mac:** open the `.dmg` and drag **Footage Sorter** onto **Applications**. First launch: right-click the app → **Open** → **Open** (or System Settings → Privacy & Security → **Open Anyway**).
+- Everything is included (FFmpeg, ExifTool, face models). Nothing else to install. All versions: [Releases](https://github.com/Aryan35-codes/footage-sorter/releases).
+
+**Backup: run from source.** [![Download source ZIP](https://img.shields.io/badge/Download-Source%20ZIP-6e7781?style=flat-square&logo=github)](https://github.com/Aryan35-codes/footage-sorter/archive/refs/heads/main.zip)
+Unzip it, then double-click `Install (Windows).bat` or `Install (Mac).command` (it installs Python, FFmpeg and ExifTool for you).
+
 ## Features
 - **True shoot time** from inside the file, never the "date created" that copying resets. Trust ladder:
   camera XML with timezone (Sony) → EXIF DateTimeOriginal (+OffsetTime) → QuickTime CreateDate (decided per camera whether the camera wrote UTC or local time) → date in the filename → file date (flagged, goes to `_Needs_Review`).
@@ -20,14 +34,14 @@ Original files are only ever **read**. Every file is copied **once** into a sepa
 - **Watch folders:** new footage triggers a prompt to sort it.
 
 ## Install
-**One-click installers (recommended):** download from **Releases**. A Windows setup `.exe` and Mac `.dmg` files (Apple Silicon / Intel) are built automatically by GitHub Actions, with FFmpeg, ExifTool and the face models bundled.
-
-**Making a new release:** bump `__version__` in `footage_sorter/__init__.py` and commit. Then on GitHub go to **Releases → Draft a new release**, type a new tag (e.g. `v1.1.1`), and click **Publish release**.
-The workflow `.github/workflows/build-installers.yml` builds all three files on Windows and macOS runners, self-tests each built app (`selftest`: FFmpeg, ExifTool, frame sampling, face models), and attaches them to the Release. You can also run it by hand from the Actions tab.
+Use the **Download** buttons at the top. The installers are built by GitHub Actions with FFmpeg, ExifTool and the face models bundled.
 
 **From source (backup):**
 - **Windows:** `Install (Windows).bat` installs Python 3.13, FFmpeg and ExifTool via winget, the libraries, GPU support if an NVIDIA card is found, the face model, and a desktop shortcut.
 - **macOS:** `Install (Mac).command` uses Homebrew to install python@3.13, python-tk, ffmpeg and exiftool, then the libraries and the face model.
+
+**Making a new release (maintainers):** bump `__version__` in `footage_sorter/__init__.py` and commit. Then on GitHub go to **Releases → Draft a new release**, type a new tag (e.g. `v1.1.1`), and click **Publish release**.
+The workflow `.github/workflows/build-installers.yml` builds all three installers, self-tests each built app, and attaches them to the Release. The Download buttons always point to the newest release.
 
 ## Command line (optional)
 ```bash

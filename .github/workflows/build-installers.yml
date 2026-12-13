@@ -76,12 +76,18 @@ jobs:
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" packaging\windows_installer.iss
+          # fixed-name copy so ".../releases/latest/download/FootageSorter-Windows-Setup.exe" always works
+          Copy-Item "dist\FootageSorter-Setup-$env:APP_VERSION-Windows.exe" dist\FootageSorter-Windows-Setup.exe
           Get-ChildItem dist\*.exe
 
       - name: Package Mac disk image
         if: runner.os == 'macOS'
         shell: bash
-        run: bash packaging/make_dmg.sh "${{ steps.ver.outputs.version }}" "${{ matrix.label == 'Mac-Intel' && 'Intel' || 'AppleSilicon' }}"
+        run: |
+          ARCH_LABEL="${{ matrix.label == 'Mac-Intel' && 'Intel' || 'AppleSilicon' }}"
+          bash packaging/make_dmg.sh "${{ steps.ver.outputs.version }}" "$ARCH_LABEL"
+          # fixed-name copy so ".../releases/latest/download/FootageSorter-Mac-<arch>.dmg" always works
+          cp "dist/FootageSorter-${{ steps.ver.outputs.version }}-Mac-$ARCH_LABEL.dmg" "dist/FootageSorter-Mac-$ARCH_LABEL.dmg"
 
       - uses: actions/upload-artifact@v4
         with:
