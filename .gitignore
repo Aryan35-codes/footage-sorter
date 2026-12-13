@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.part
+models/*
+!models/face_detection_yunet.onnx
+!models/README.md
+.DS_Store
