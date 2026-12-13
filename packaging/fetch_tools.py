@@ -51,12 +51,48 @@ def make_exec(p: Path):
     p.chmod(p.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
 
-def exiftool_version() -> str:
+def exiftool_versions(kind: str) -> list:
+    """Released versions to try, newest first.
+
+    ver.txt can name a test build whose files are not published yet, so the
+    versions linked on the ExifTool home page come first."""
     import re
-    ver = get(["https://exiftool.org/ver.txt"], "ExifTool version", min_size=3).decode().strip()
-    if not re.fullmatch(r"\d+\.\d+", ver):
-        raise SystemExit(f"Unexpected ExifTool version text: {ver!r}")
-    return ver
+    pattern = r"exiftool-(\d+\.\d+)_64\.zip" if kind == "win" else r"Image-ExifTool-(\d+\.\d+)\.tar\.gz"
+    found = []
+    try:
+        page = get(["https://exiftool.org/"], "ExifTool home page").decode("utf-8", "replace")
+        found += re.findall(pattern, page)
+    except SystemExit as exc:
+        print(f"    {exc}", flush=True)
+    try:
+        ver = get(["https://exiftool.org/ver.txt"], "ExifTool version", min_size=3).decode().strip()
+        if re.fullmatch(r"\d+\.\d+", ver):
+            found.append(ver)
+    except SystemExit as exc:
+        print(f"    {exc}", flush=True)
+    out = []
+    for v in found:
+        if v not in out:
+            out.append(v)
+    if not out:
+        raise SystemExit("Could not find an ExifTool version to download")
+    return out
+
+
+def get_exiftool(kind: str) -> bytes:
+    for v in exiftool_versions(kind):
+        if kind == "win":
+            urls = [f"https://exiftool.org/exiftool-{v}_64.zip",
+                    f"https://sourceforge.net/projects/exiftool/files/exiftool-{v}_64.zip/download"]
+        else:
+            urls = [f"https://exiftool.org/Image-ExifTool-{v}.tar.gz",
+                    f"https://github.com/exiftool/exiftool/archive/refs/tags/{v}.tar.gz",
+                    f"https://sourceforge.net/projects/exiftool/files/Image-ExifTool-{v}.tar.gz/download"]
+        try:
+            return get(urls, f"ExifTool {v}")
+        except SystemExit as exc:
+            print(f"    {exc}", flush=True)
+    raise SystemExit("Could not download ExifTool")
 
 
 def windows():
@@ -68,11 +104,7 @@ def windows():
             (TOOLS / name).write_bytes(z.read(member))
         if name.upper() == "LICENSE.TXT" and member.count("/") == 1:
             (TOOLS / "FFMPEG_LICENSE.txt").write_bytes(z.read(member))
-    v = exiftool_version()
-    z = zipfile.ZipFile(io.BytesIO(get([
-        f"https://exiftool.org/exiftool-{v}_64.zip",
-        f"https://sourceforge.net/projects/exiftool/files/exiftool-{v}_64.zip/download",
-    ], "ExifTool")))
+    z = zipfile.ZipFile(io.BytesIO(get_exiftool("win")))
     for member in z.namelist():
         if member.endswith("/"):
             continue
@@ -97,11 +129,7 @@ def mac():
         member = next(m for m in z.namelist() if m.rsplit("/", 1)[-1] == tool)
         (TOOLS / tool).write_bytes(z.read(member))
         make_exec(TOOLS / tool)
-    v = exiftool_version()
-    data = get([
-        f"https://exiftool.org/Image-ExifTool-{v}.tar.gz",
-        f"https://sourceforge.net/projects/exiftool/files/Image-ExifTool-{v}.tar.gz/download",
-    ], "ExifTool")
+    data = get_exiftool("mac")
     dest = TOOLS / "exiftool"
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as t:
         for m in t.getmembers():
