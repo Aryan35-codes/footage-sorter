@@ -130,6 +130,6 @@ jobs:
           TAG: ${{ inputs.release_tag }}
         run: |
           shopt -s nullglob
-          files=(dist/FootageSorter-Windows-Setup.exe dist/FootageSorter-Mac-*.dmg)
+          files=(dist/FootageSorter-Windows-Setup*.exe dist/FootageSorter-Mac-*.dmg)
           echo "uploading: ${files[*]}"
           gh release upload "$TAG" "${files[@]}" --clobber --repo "${{ github.repository }}"
