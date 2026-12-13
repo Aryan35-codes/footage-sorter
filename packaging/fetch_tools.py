@@ -28,7 +28,7 @@ SFACE_URL = "https://github.com/opencv/opencv_zoo/raw/main/models/face_recogniti
 SFACE_SHA = "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79"
 
 
-def get(urls, what: str) -> bytes:
+def get(urls, what: str, min_size: int = 1000) -> bytes:
     if isinstance(urls, str):
         urls = [urls]
     last = None
@@ -38,7 +38,7 @@ def get(urls, what: str) -> bytes:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (FootageSorter build)"})
             with urllib.request.urlopen(req, timeout=300) as r:
                 data = r.read()
-            if len(data) < 1000:
+            if len(data) < min_size:
                 raise IOError(f"too small ({len(data)} bytes)")
             return data
         except Exception as exc:  # try the next mirror
@@ -52,7 +52,11 @@ def make_exec(p: Path):
 
 
 def exiftool_version() -> str:
-    return get(["https://exiftool.org/ver.txt"], "ExifTool version").decode().strip()
+    import re
+    ver = get(["https://exiftool.org/ver.txt"], "ExifTool version", min_size=3).decode().strip()
+    if not re.fullmatch(r"\d+\.\d+", ver):
+        raise SystemExit(f"Unexpected ExifTool version text: {ver!r}")
+    return ver
 
 
 def windows():
