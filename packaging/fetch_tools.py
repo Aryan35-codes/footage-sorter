@@ -13,8 +13,10 @@ import os
 import platform
 import shutil
 import stat
+import subprocess
 import sys
 import tarfile
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -28,6 +30,16 @@ SFACE_URL = "https://github.com/opencv/opencv_zoo/raw/main/models/face_recogniti
 SFACE_SHA = "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79"
 
 
+def curl(url: str) -> bytes:
+    exe = shutil.which("curl") or shutil.which("curl.exe")
+    if not exe:
+        raise IOError("curl not available")
+    r = subprocess.run([exe, "-fsSL", "--retry", "3", "--max-time", "600", url], capture_output=True)
+    if r.returncode != 0:
+        raise IOError(f"curl exit {r.returncode}: {r.stderr.decode(errors='replace').strip()[:200]}")
+    return r.stdout
+
+
 def get(urls, what: str, min_size: int = 1000) -> bytes:
     if isinstance(urls, str):
         urls = [urls]
@@ -35,9 +47,14 @@ def get(urls, what: str, min_size: int = 1000) -> bytes:
     for url in urls:
         try:
             print(f"  downloading {what}: {url}", flush=True)
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (FootageSorter build)"})
-            with urllib.request.urlopen(req, timeout=300) as r:
-                data = r.read()
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (FootageSorter build)"})
+                with urllib.request.urlopen(req, timeout=300) as r:
+                    data = r.read()
+            except urllib.error.HTTPError as exc:
+                # some hosts refuse Python's client; retry with curl (present on all CI runners)
+                print(f"    {exc}; retrying with curl", flush=True)
+                data = curl(url)
             if len(data) < min_size:
                 raise IOError(f"too small ({len(data)} bytes)")
             return data
