@@ -3,11 +3,17 @@ name: Build installers
 # Builds the one-click Windows installer (.exe) and Mac apps (.dmg).
 # - Publish a Release on GitHub (Releases -> Draft a new release -> tag e.g. v1.1.0 -> Publish)
 #   -> the installers are built and attached to that release automatically (about 15 minutes).
-# - Or run it by hand: Actions tab -> "Build installers" -> Run workflow (files appear under the run's Artifacts).
+# - Or run it by hand: Actions tab -> "Build installers" -> Run workflow (files appear under the run's Artifacts;
+#   fill in "release_tag" to also add them to an existing release).
 on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional: attach the built files to this existing release tag (e.g. v1.1.0)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -108,10 +114,18 @@ jobs:
           append_body: true
           body: |
             **Download the file for your computer:**
-            - Windows 10/11: `FootageSorter-Setup-…-Windows.exe`
-            - Mac with Apple chip (M1–M4): `FootageSorter-…-Mac-AppleSilicon.dmg`
-            - Older Intel Mac: `FootageSorter-…-Mac-Intel.dmg`
+            - Windows 10/11: `FootageSorter-Windows-Setup.exe`
+            - Mac with Apple chip (M1–M4): `FootageSorter-Mac-AppleSilicon.dmg`
+            - Older Intel Mac: `FootageSorter-Mac-Intel.dmg`
 
             First launch: Windows may show "Windows protected your PC" → click **More info → Run anyway**.
-            Mac may say it can't verify the developer → **System Settings → Privacy & Security → Open Anyway**.
+            Mac may say it can't verify the developer → right-click the app → **Open**, or **System Settings → Privacy & Security → Open Anyway**.
             See HOW_TO_USE.md for the full guide.
+
+      - name: Attach to an existing release (manual run)
+        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: gh release upload "$TAG" dist/*.exe dist/*.dmg --clobber --repo "${{ github.repository }}"
